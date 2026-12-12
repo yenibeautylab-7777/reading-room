@@ -87,6 +87,8 @@ window.RRS = {
     if (now - lastSave > 5000) { lastSave = now; persist(); }
   },
   get subject() { return subject; },
+  dayTotal(k) { return myDay(T0 - (k || 0) * DAY).total; },  // 실제 기록만(예시 제외)
+  dayStartOf(k) { return T0 - (k || 0) * DAY; },
 };
 
 /* ---------- 가상 이용자 2,400명 ---------- */

@@ -501,24 +501,27 @@ const PANTS = ['#2b2f3a', '#3a3128', '#4b5563', '#1f2633', '#5b4636'];
 const pickables = [];
 function makeChar(o) {
   const g = new THREE.Group();
+  const parts = { skin: [], hair: [], shirt: [], pants: [], shoe: [] };
   const hips = new THREE.Group(); hips.position.y = .45; g.add(hips);
   const legs = [-1, 1].map(s => {
     const l = new THREE.Group(); l.position.set(.1 * s, 0, 0);
-    l.add(new THREE.Mesh(CG.leg, lam(o.pants)));
-    const sh = new THREE.Mesh(CG.shoe, lam('#2e211a')); sh.position.set(0, -.42, .04); l.add(sh);
+    const lm = new THREE.Mesh(CG.leg, lam(o.pants)); l.add(lm); parts.pants.push(lm);
+    const sh = new THREE.Mesh(CG.shoe, lam('#2e211a')); sh.position.set(0, -.42, .04); l.add(sh); parts.shoe.push(sh);
     hips.add(l); return l;
   });
   const torso = new THREE.Mesh(CG.torso, lam(o.shirt)); torso.position.y = .3; hips.add(torso);
-  const arms = [-1, 1].map(s => { const a = new THREE.Group(); a.position.set(.26 * s, .48, 0); a.rotation.z = s * .12; a.add(new THREE.Mesh(CG.arm, lam(o.shirt))); hips.add(a); return a; });
+  const arms = [-1, 1].map(s => { const a = new THREE.Group(); a.position.set(.26 * s, .48, 0); a.rotation.z = s * .12; const am = new THREE.Mesh(CG.arm, lam(o.shirt)); a.add(am); parts.shirt.push(am); hips.add(a); return a; });
+  parts.shirt.push(torso);
   const neck = new THREE.Group(); neck.position.y = .56; hips.add(neck);
   const head = new THREE.Mesh(CG.head, lam(o.skin)); head.position.y = .27; neck.add(head);
   const hair = new THREE.Mesh(CG.hair, lam(o.hair)); hair.position.y = .28; hair.rotation.x = -.42; neck.add(hair);
-  if (o.pony) { const p = new THREE.Mesh(CG.pony, lam(o.hair)); p.position.set(0, .3, -.33); neck.add(p); }
+  parts.skin.push(head); parts.hair.push(hair);
+  if (o.pony) { const p = new THREE.Mesh(CG.pony, lam(o.hair)); p.position.set(0, .3, -.33); neck.add(p); parts.hair.push(p); }
   for (const s of [-1, 1]) { const e = new THREE.Mesh(CG.eye, lam('#1d1612')); e.position.set(.1 * s, .27, .275); neck.add(e); }
   const blob = new THREE.Mesh(CG.blob, blobMat); blob.rotation.x = -Math.PI / 2; blob.position.y = .015; g.add(blob);
   const book = new THREE.Mesh(CG.book, lam(pick(['#7a2a22', '#23324d', '#2f4a33', '#e9e1cf']))); book.visible = false; scene.add(book);
   scene.add(g);
-  const c = { g, hips, legs, arms, neck, book, t: R() * 10 };
+  const c = { g, hips, legs, arms, neck, book, parts, hairMesh: hair, t: R() * 10 };
   for (const m of [torso, head, hair]) { m.userData.who = c; pickables.push(m); }
   return c;
 }
@@ -636,7 +639,7 @@ if (isTouch) $('#joy').style.display = 'block';
 /* ---------- UI ---------- */
 let cardWho = null;
 function stLabel(p) {
-  return { study: ['공부 중', 'var(--green)'], drowsy: ['졸음 감지 · 시간 정지', 'var(--amber)'], phone: ['폰 사용 감지 · 시간 정지', 'var(--red)'], away: ['자리 비움 · 시간 정지', 'var(--grey)'], move: ['이동 중', 'var(--blue)'], calib: ['카메라 맞추는 중', 'var(--blue)'] }[p.state];
+  return { study: ['공부 중', 'var(--green)'], drowsy: ['졸음 감지 · 시간 정지', 'var(--amber)'], phone: ['폰 사용 감지 · 시간 정지', 'var(--red)'], away: ['자리 비움 · 시간 정지', 'var(--grey)'], move: ['이동 중', 'var(--blue)'], calib: ['카메라 맞추는 중', 'var(--blue)'], rest: ['휴식 중 · 시간 정지', 'var(--blue)'] }[p.state];
 }
 function openCard(p) { cardWho = p; $('#card').style.display = 'block'; $('#rank').style.display = 'none'; fillCard(); }
 function fillCard() {
@@ -674,6 +677,7 @@ function setStudyState(s) {
 function updateMsg() {
   const m = $('#msg');
   if (camMode === 'busy' || me.studyState === 'calib') return;
+  if (me.studyState === 'rest') { m.className = ''; m.textContent = `휴식 중이에요. 시간은 멈추지만 연속 기록은 유지돼요. ${window.RRX ? RRX.restText() : ''}`; return; }
   if (me.studyState === 'study') { m.className = ''; m.textContent = camMode === 'auto' ? '카메라가 공부 중으로 판정하고 있어요. 시간이 쌓이는 중입니다.' : '데모 모드: 공부 중으로 표시하고 있어요. 시간이 쌓이는 중입니다.'; return; }
   const why = { drowsy: '졸음이 감지되어', phone: '폰 사용이 감지되어', away: '자리를 비운 것으로 보여' }[me.studyState] + (camMode === 'auto' && camReason ? `(${camReason})` : '');
   m.className = 'warn';
@@ -770,7 +774,7 @@ async function calibrate() {
 }
 function camInfo(i) {
   camReason = i.reason || '';
-  if (i.state !== me.studyState && ['study', 'drowsy', 'phone', 'away'].includes(i.state)) setStudyState(i.state);
+  if (me.studyState !== 'rest' && i.state !== me.studyState && ['study', 'drowsy', 'phone', 'away'].includes(i.state)) setStudyState(i.state);
   const yes = v => v ? '<b>예</b>' : '아니오';
   camS.innerHTML = `얼굴 보임: ${yes(i.face)}<br>눈 감김 ${(i.eye || 0).toFixed(2)} / 기준 ${(i.thr || 0).toFixed(2)}<br>눈 감은 채 ${Math.floor((i.closedFor || 0) / 1000)}초 / 30초<br>손에 든 폰: ${yes(i.phone)}`;
 }
@@ -954,7 +958,7 @@ function update(dt, rdt) {
     $('#sit').style.display = me.mode !== 'sit' && !autoPath && nearestSeat() ? 'block' : 'none';
   } else {
     if (me.studyState === 'study') { me.streak += rdt; me.today += rdt; me.week += rdt; me.month += rdt; }
-    else if (me.studyState !== 'calib' && me.grace > 0) { me.grace -= rdt; if (me.grace <= 0) { me.streak = 0; } }
+    else if (me.studyState !== 'calib' && me.studyState !== 'rest' && me.grace > 0) { me.grace -= rdt; if (me.grace <= 0) { me.streak = 0; } }
   }
   animate(me, dt, moving);
   if (window.RRS) RRS.tick(rdt, me.mode === 'sit' && me.studyState === 'study', camMode === 'auto');
@@ -1002,9 +1006,10 @@ function loop(now) {
   if (first) { first = false; const l = $('#loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 700); canvas.focus(); }
 }
 requestAnimationFrame(loop);
-window.RR = { me, people, toast };
+window.RR = { me, people, toast, setStudyState, updateMsg, stand: () => { if (me.mode === 'sit') stand(); }, get camMode() { return camMode; }, get engine() { return engine; } };
 }
 </script>
 <script src="stats.js"></script>
+<script src="extras.js"></script>
 </body>
 </html>
