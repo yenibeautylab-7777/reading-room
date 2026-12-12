@@ -14,8 +14,7 @@ export const RULES = {
   phoneIntervalMs: 1000,    // 폰 감지 주기 (초당 1회)
   awayAfterMs: 6000,        // 얼굴이 이 시간 이상 안 보이면 자리 비움
   closedRunMs: 30000,       // 눈 감김이 이 시간 이상 이어지면 졸음 (30초)
-  perclosWindowMs: 120000,  // 졸음 판단용 관찰 구간 (2분)
-  perclosLimit: 0.5,        // 관찰 구간 중 눈 감긴 비율이 이 값 이상이면 졸음 (2분 중 1분)
+  sampleWindowMs: 30000,    // 최근 표본 보관 구간
   phoneHits: 2,             // 최근 3번 검사 중 몇 번 폰이 보여야 폰 사용으로 볼지
   phoneScore: 0.4,
   enterMs: 1500,            // 새 상태가 이 시간 유지되어야 전환 (깜빡임 방지)
@@ -96,7 +95,7 @@ export async function createEngine({ onStatus = () => {} } = {}) {
       s.phoneScore = best;
     }
     samples.push(s);
-    while (samples.length && samples[0].t < now - RULES.perclosWindowMs) samples.shift();
+    while (samples.length && samples[0].t < now - RULES.sampleWindowMs) samples.shift();
 
     if (calib) {
       // 얼굴이 처음 보인 순간부터 5초를 센다 (모델 예열 시간 제외)
@@ -115,15 +114,13 @@ export async function createEngine({ onStatus = () => {} } = {}) {
     const thr = base ? clamp(base.eye + 0.3, 0.5, 0.88) : 0.6;
     const closed = s.face && s.eye > thr;
     if (closed) { if (!closedSince) closedSince = now; } else closedSince = 0;
-    const faceS = samples.filter(x => x.face);
-    const perclos = faceS.length >= 160 ? faceS.filter(x => x.eye > thr).length / faceS.length : 0;
     const phoneNow = phoneHist.filter(Boolean).length >= RULES.phoneHits;
     const noFace = now - lastFaceT;
 
     let raw = 'study', reason = '';
     if (noFace > RULES.awayAfterMs) { raw = 'away'; reason = '얼굴이 보이지 않아요'; }
     else if (phoneNow) { raw = 'phone'; reason = '손에 든 휴대폰이 보여요'; }
-    else if ((closedSince && now - closedSince > RULES.closedRunMs) || perclos >= RULES.perclosLimit) { raw = 'drowsy'; reason = closedSince ? '눈을 감은 상태가 이어지고 있어요' : '최근 2분 동안 눈 감긴 시간이 길어요'; }
+    else if (closedSince && now - closedSince > RULES.closedRunMs) { raw = 'drowsy'; reason = '눈을 감은 상태가 30초 넘게 이어지고 있어요'; }
 
     if (raw === state) cand = null;
     else {
@@ -131,7 +128,7 @@ export async function createEngine({ onStatus = () => {} } = {}) {
       const need = raw === 'study' ? RULES.returnMs : RULES.enterMs;
       if (now - candSince >= need) { state = raw; cand = null; }
     }
-    last = { state, raw, reason, face: s.face, eye: s.eye, thr, perclos, phone: phoneNow, phoneScore: s.phoneScore, pitch: s.pitch, yaw: s.yaw, noFace };
+    last = { state, raw, reason, face: s.face, eye: s.eye, thr, closedFor: closedSince ? now - closedSince : 0, phone: phoneNow, phoneScore: s.phoneScore, pitch: s.pitch, yaw: s.yaw, noFace };
     emit(s);
   }
   function emit() { for (const f of listeners) f(api.info()); }
