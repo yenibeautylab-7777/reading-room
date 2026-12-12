@@ -1006,10 +1006,11 @@ function loop(now) {
   if (first) { first = false; const l = $('#loading'); l.style.opacity = 0; setTimeout(() => l.remove(), 700); canvas.focus(); }
 }
 requestAnimationFrame(loop);
-window.RR = { me, people, toast, setStudyState, updateMsg, stand: () => { if (me.mode === 'sit') stand(); }, get camMode() { return camMode; }, get engine() { return engine; } };
+window.RR = { me, people, seats, toast, setStudyState, updateMsg, stand: () => { if (me.mode === 'sit') stand(); }, get camMode() { return camMode; }, get engine() { return engine; } };
 }
 </script>
 <script src="stats.js"></script>
 <script src="extras.js"></script>
+<script src="extras2.js"></script>
 </body>
 </html>

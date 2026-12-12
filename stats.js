@@ -88,6 +88,8 @@ window.RRS = {
   },
   get subject() { return subject; },
   dayTotal(k) { return myDay(T0 - (k || 0) * DAY).total; },  // 실제 기록만(예시 제외)
+  daySegs(k) { return myDay(T0 - (k || 0) * DAY).list; },
+  get subjects() { return settings.subjects.slice(); },
   dayStartOf(k) { return T0 - (k || 0) * DAY; },
 };
 

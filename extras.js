@@ -1,4 +1,4 @@
-// 부가 기능: 멤버십(무료 1시간) · 휴식/뽀모도로 · 배경음 · 꾸미기 · 목표/배지/교재 진도 · 도움말
+// 부가 기능: 멤버십(무료 1시간) · 휴식/집중 사이클 · 배경음 · 꾸미기 · 목표/배지/교재 진도 · 도움말
 // 서버가 없는 정적 데모입니다. 결제는 연결되어 있지 않고, 모든 데이터는 이 브라우저(localStorage)에만 저장됩니다.
 (() => {
 'use strict';
@@ -204,7 +204,7 @@ addEventListener('pagehide', saveMem);
 updFree();
 if (!isMember() && mem.used >= FREE_SEC) setTimeout(lock, 0);
 
-/* ================= 휴식 · 뽀모도로 ================= */
+/* ================= 휴식 · 집중 사이클 ================= */
 const REST_MAX = 15;
 let rest = null;                // { until, auto }
 let pomo = LS.get('rr-pomo-v1', 'off');
@@ -219,7 +219,7 @@ function renderRow() {
   row.innerHTML = (rest
     ? `<span>휴식</span><button type="button" data-end>휴식 끝내고 공부하기</button>`
     : `<span>휴식</span>${[5, 10, 15].map(m => `<button type="button" data-rest="${m}" ${can ? '' : 'disabled'}>${m}분</button>`).join('')}`)
-    + `<span class="sep"></span><span>뽀모도로</span>${['off', '25', '50'].map(k => `<button type="button" data-pomo="${k}" class="${pomo === k ? 'on' : ''}">${k === 'off' ? '끔' : `${POMO[k][0]}·${POMO[k][1]}`}</button>`).join('')}`
+    + `<span class="sep"></span><span>집중 사이클</span>${['off', '25', '50'].map(k => `<button type="button" data-pomo="${k}" class="${pomo === k ? 'on' : ''}">${k === 'off' ? '끔' : `${POMO[k][0]}·${POMO[k][1]}`}</button>`).join('')}`
     + (p && !rest ? `<span style="flex-basis:100%">다음 휴식까지 공부 ${mmss(p[0] * 60 - focusAcc)}</span>` : '');
 }
 row.onclick = e => {
@@ -252,6 +252,7 @@ setInterval(() => {
     else if (now >= rest.until) { endRest(true); chime(); RR.toast('휴식이 끝났어요. 다시 공부를 시작해요.'); }
   } else if (me.mode === 'sit' && me.studyState === 'study' && !document.hidden) {
     focusAcc += d;
+    pts.sec += d; if ((pts._t = (pts._t || 0) + d) > 10) { pts._t = 0; savePts(); }
     const p = POMO[pomo];
     if (p && focusAcc >= p[0] * 60) { chime(); startRest(p[1], true); }
   }
@@ -266,7 +267,7 @@ renderRow();
 /* ================= 배경음 (기기에서 직접 합성, 외부 음원 없음) ================= */
 const tools = $('#tools');
 const sndBtn = document.createElement('button'); sndBtn.type = 'button'; sndBtn.textContent = '배경음';
-const moreBtn = document.createElement('button'); moreBtn.type = 'button'; moreBtn.textContent = '꾸미기·목표';
+const moreBtn = document.createElement('button'); moreBtn.type = 'button'; moreBtn.textContent = '꾸미기·모임';
 tools.append(sndBtn, moreBtn);
 const snd = document.createElement('div'); snd.id = 'snd'; snd.className = 'panel';
 document.body.append(snd);
@@ -337,6 +338,26 @@ const PAL = {
 const PART_N = { skin: '피부', hair: '머리 색', shirt: '상의', pants: '하의', shoe: '신발' };
 const STYLES = { base: '짧은 머리', pony: '포니테일', bun: '똥머리', long: '긴 머리' };
 const ACCS = { glasses: '안경', phones: '헤드폰', cap: '비니' };
+// 스토어: 공부 1분 = 1포인트. 돈이 오가지 않는 보상 아이템.
+const SHOP = [
+  { id: 'c-mint', kind: 'color', part: 'hair', c: '#7fc8b8', n: '민트 머리', p: 60 },
+  { id: 'c-pink', kind: 'color', part: 'hair', c: '#e9a0b8', n: '벚꽃 머리', p: 60 },
+  { id: 'c-wine', kind: 'color', part: 'shirt', c: '#6e1f2b', n: '와인 가디건', p: 90 },
+  { id: 'c-gold', kind: 'color', part: 'shirt', c: '#d4b06a', n: '금빛 니트', p: 120 },
+  { id: 'c-red', kind: 'color', part: 'shoe', c: '#c0392b', n: '빨간 운동화', p: 60 },
+  { id: 's-twin', kind: 'style', s: 'twin', n: '양갈래 머리', p: 180 },
+  { id: 'a-scarf', kind: 'acc', a: 'scarf', n: '목도리', p: 120 },
+  { id: 'a-beret', kind: 'acc', a: 'beret', n: '베레모', p: 150 },
+  { id: 'a-ears', kind: 'acc', a: 'ears', n: '고양이 귀', p: 240 },
+  { id: 'a-crown', kind: 'acc', a: 'crown', n: '작은 왕관', p: 600 },
+];
+for (const it of SHOP) { if (it.kind === 'color') PAL[it.part].push(it.c); if (it.kind === 'style') STYLES[it.s] = it.n; if (it.kind === 'acc') ACCS[it.a] = it.n; }
+const shopOf = (kind, key) => SHOP.find(it => it.kind === kind && (it.c === key || it.s === key || it.a === key));
+let pts = LS.get('rr-points-v1', null);
+if (!pts) { let sec = 0; if (window.RRS) for (let k = 0; k < 95; k++) sec += window.RRS.dayTotal(k); pts = { sec, spent: 0, owned: [] }; LS.set('rr-points-v1', pts); }
+const points = () => Math.floor(pts.sec / 60) - pts.spent;
+const owns = it => !it || pts.owned.includes(it.id);
+const savePts = () => LS.set('rr-points-v1', pts);
 const cur = c => { const m = me.parts[c][0]; return m ? '#' + m.material.color.getHexString() : PAL[c][0]; };
 let look = LS.get('rr-look-v1', null) || { skin: cur('skin'), hair: cur('hair'), shirt: cur('shirt'), pants: cur('pants'), shoe: cur('shoe'), style: me.parts.hair.length > 1 ? 'pony' : 'base', acc: {} };
 const myMat = {};
@@ -353,6 +374,11 @@ const AG = {
   cap: new T.SphereGeometry(.34, 20, 10, 0, Math.PI * 2, 0, Math.PI * .45),
   capRim: new T.TorusGeometry(.3, .04, 6, 24),
   capPom: new T.SphereGeometry(.07, 10, 8),
+  beret: new T.SphereGeometry(.3, 20, 10),
+  scarf: new T.TorusGeometry(.17, .055, 8, 22),
+  ear: new T.ConeGeometry(.09, .17, 4),
+  crown: new T.CylinderGeometry(.14, .13, .08, 10, 1, true),
+  spike: new T.ConeGeometry(.03, .08, 4),
 };
 function applyLook() {
   for (const k of Object.keys(PART_N)) for (const m of me.parts[k]) m.material = mat(look[k]);
@@ -367,26 +393,62 @@ function applyLook() {
   if (look.acc.glasses) { add(AG.ring, dark, -.1, .27, .29); add(AG.ring, dark, .1, .27, .29); add(AG.bridge, dark, 0, .28, .3); }
   if (look.acc.cap) { const cm = mat('#8c3b35'); add(AG.cap, cm, 0, .3, 0); add(AG.capRim, cm, 0, .32, 0, Math.PI / 2, 0, 0, 1.08, 1.08, 1); add(AG.capPom, mat('#e7dcc6'), 0, .64, 0); }
   if (look.acc.phones) { const pm = mat('#2e2e34'); add(AG.band, pm, 0, .27, 0); add(AG.cup, pm, -.32, .25, 0, 0, 0, Math.PI / 2); add(AG.cup, pm, .32, .25, 0, 0, 0, Math.PI / 2); }
+  if (look.style === 'twin') { add(AG.pony, hm_, -.3, .2, -.1, 0, 0, 0, .7, 1, .7); add(AG.pony, hm_, .3, .2, -.1, 0, 0, 0, .7, 1, .7); }
+  if (look.acc.scarf) add(AG.scarf, mat('#b5524a'), 0, -.01, 0, Math.PI / 2);
+  if (look.acc.beret) { const bm = mat('#5a1f28'); add(AG.beret, bm, .04, .55, -.02, 0, 0, -.2, 1.05, .32, 1.05); add(AG.spike, bm, .02, .66, 0, 0, 0, 0, .6, .5, .6); }
+  if (look.acc.ears) { const em = mat(look.hair); add(AG.ear, em, -.18, .55, 0, 0, 0, .38); add(AG.ear, em, .18, .55, 0, 0, 0, -.38); }
+  if (look.acc.crown) { const gm = mat('#d4b06a', true); const y = look.acc.cap || look.acc.beret ? .72 : .6; add(AG.crown, gm, 0, y, 0); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; add(AG.spike, gm, Math.sin(a) * .135, y + .07, Math.cos(a) * .135); } }
   me.hairMesh.visible = !look.acc.cap;
 }
 applyLook();
 function lookHTML() {
   let h = `<h2>꾸미기</h2><p class="sub">고르는 즉시 열람실의 내 캐릭터에 반영돼요. 다른 사람에게 보이는 모습도 같아요(서버가 붙으면).</p>`;
   for (const k of Object.keys(PART_N)) {
-    h += `<h3>${PART_N[k]}</h3><div class="sw" data-part="${k}">${PAL[k].map(c => `<button type="button" data-c="${c}" style="background:${c}" class="${look[k] === c ? 'on' : ''}" aria-label="${PART_N[k]} ${c}"></button>`).join('')}</div>`;
-    if (k === 'hair') h += `<h3>머리 모양</h3><div class="opt" data-style>${Object.entries(STYLES).map(([s, n]) => `<button type="button" data-s="${s}" class="${look.style === s ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+    h += `<h3>${PART_N[k]}</h3><div class="sw" data-part="${k}">${PAL[k].map(c => { const it = shopOf('color', c), lk = !owns(it); return `<button type="button" data-c="${c}" style="background:${c}${lk ? ';opacity:.35' : ''}" class="${look[k] === c ? 'on' : ''}" aria-label="${it ? it.n : PART_N[k] + ' ' + c}${lk ? ' (스토어에서 열기)' : ''}" title="${lk ? `${it.n} · ${it.p}포인트` : ''}">${lk ? '🔒' : ''}</button>`; }).join('')}</div>`;
+    if (k === 'hair') h += `<h3>머리 모양</h3><div class="opt" data-style>${Object.entries(STYLES).map(([s, n]) => { const lk = !owns(shopOf('style', s)); return `<button type="button" data-s="${s}" class="${look.style === s ? 'on' : ''}">${lk ? '🔒 ' : ''}${n}</button>`; }).join('')}</div>`;
   }
-  h += `<h3>소품</h3><div class="opt" data-acc>${Object.entries(ACCS).map(([a, n]) => `<button type="button" data-a="${a}" class="${look.acc[a] ? 'on' : ''}" aria-pressed="${!!look.acc[a]}">${n}</button>`).join('')}</div>`;
+  h += `<h3>소품</h3><div class="opt" data-acc>${Object.entries(ACCS).map(([a, n]) => { const lk = !owns(shopOf('acc', a)); return `<button type="button" data-a="${a}" class="${look.acc[a] ? 'on' : ''}" aria-pressed="${!!look.acc[a]}">${lk ? '🔒 ' : ''}${n}</button>`; }).join('')}</div>
+<p class="sub" style="margin-top:14px">🔒 표시는 스토어에서 공부 포인트로 열 수 있어요. 지금 ${points()}포인트.</p>`;
   return h;
 }
 function lookClick(e) {
   const b = e.target.closest('button'); if (!b) return false;
   const part = b.closest('[data-part]');
+  const it = part && b.dataset.c ? shopOf('color', b.dataset.c) : b.closest('[data-style]') ? shopOf('style', b.dataset.s) : b.closest('[data-acc]') ? shopOf('acc', b.dataset.a) : null;
+  if (it && !owns(it)) { xtab = 'shop'; xb.scrollTop = 0; RR.toast(`${it.n}은(는) 스토어에서 ${it.p}포인트로 열 수 있어요.`); return true; }
   if (part && b.dataset.c) look[part.dataset.part] = b.dataset.c;
   else if (b.closest('[data-style]') && b.dataset.s) look.style = b.dataset.s;
   else if (b.closest('[data-acc]') && b.dataset.a) { look.acc[b.dataset.a] = !look.acc[b.dataset.a]; if (b.dataset.a === 'cap' && look.acc.cap && look.style === 'bun') look.style = 'base'; }
   else return false;
   LS.set('rr-look-v1', look); applyLook(); return true;
+}
+
+/* ================= 스토어 ================= */
+function shopHTML() {
+  const P = points();
+  let h = `<h2>스토어</h2><p class="sub">공부 1분마다 1포인트가 쌓여요. 포인트로 캐릭터 아이템을 열 수 있어요. 돈으로 사는 상품은 없어요.</p>
+<div class="xcard" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><div style="font-size:13px;color:var(--mute)">내 포인트</div><div style="font-size:26px;font-weight:800;color:var(--brass)">${P.toLocaleString('ko-KR')}</div></div>
+<div style="font-size:13px;color:var(--mute);text-align:right">모은 포인트 ${Math.floor(pts.sec / 60).toLocaleString('ko-KR')} · 쓴 포인트 ${pts.spent.toLocaleString('ko-KR')}<br>휴식·졸음·폰 사용·자리 비움 시간에는 쌓이지 않아요.</div></div>
+<div class="badges">`;
+  for (const it of SHOP) {
+    const own = owns(it), sw = it.kind === 'color' ? `<span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${it.c};vertical-align:-2px;margin-right:6px"></span>` : '';
+    h += `<div class="bd ${own ? 'got' : ''}"><b>${sw}${esc(it.n)}</b>${own ? '보유 중 · 꾸미기에서 착용' : `${it.p}포인트 (공부 ${hm(it.p * 60)})`}
+<div style="margin-top:8px">${own ? `<button class="btn" type="button" data-wear="${it.id}" style="min-height:36px;width:100%">착용하기</button>` : `<button class="btn" type="button" data-shop="${it.id}" style="min-height:36px;width:100%" ${P >= it.p ? '' : 'disabled'}>${P >= it.p ? '포인트로 열기' : `${it.p - P}포인트 부족`}</button>`}</div></div>`;
+  }
+  return h + `</div>`;
+}
+function shopClick(e) {
+  const b = e.target.closest('button'); if (!b) return false;
+  if (b.dataset.shop) {
+    const it = SHOP.find(x => x.id === b.dataset.shop); if (!it || owns(it) || points() < it.p) return true;
+    pts.spent += it.p; pts.owned.push(it.id); savePts(); chime(); RR.toast(`${it.n}을(를) 열었어요!`); return true;
+  }
+  if (b.dataset.wear) {
+    const it = SHOP.find(x => x.id === b.dataset.wear); if (!it) return true;
+    if (it.kind === 'color') look[it.part] = it.c; if (it.kind === 'style') look.style = it.s; if (it.kind === 'acc') look.acc[it.a] = true;
+    LS.set('rr-look-v1', look); applyLook(); xtab = 'look'; xb.scrollTop = 0; return true;
+  }
+  return false;
 }
 
 /* ================= 목표 · 배지 · 교재 진도 ================= */
@@ -464,7 +526,7 @@ function helpHTML() {
 <h3>연속 기록</h3><ul>
 <li>시간이 멈춘 뒤 15초 안에 돌아오면 연속 기록이 이어져요. (데모라서 짧게 두었어요)</li>
 <li><b>휴식</b>(최대 15분)을 쓰면 시간은 멈추지만 연속 기록은 끊기지 않아요.</li>
-<li>뽀모도로를 켜면 정해진 시간만큼 공부한 뒤 자동으로 휴식이 시작되고, 끝나면 종소리가 나요.</li></ul>
+<li>집중 사이클을 켜면 정해진 시간만큼 공부한 뒤 자동으로 휴식이 시작되고, 끝나면 종소리가 나요.</li></ul>
 <h3>랭킹</h3><ul>
 <li>하루는 <b>새벽 5시</b>에 바뀌어요.</li>
 <li>하루 20시간 초과, 또는 한 번에 9시간 넘게 이어진 기록이 있는 날은 랭킹에서 빠져요.</li>
@@ -475,33 +537,55 @@ function helpHTML() {
 <p class="sub">이 화면의 다른 학생과 랭킹 인원은 시연용 가상 인물이에요.</p>`;
 }
 
-/* ================= 시트 ================= */
+/* ================= 시트 (다른 파일이 RRX.addTab으로 탭을 더할 수 있음) ================= */
+const TABS = [
+  { id: 'look', n: '꾸미기', html: lookHTML, click: lookClick },
+  { id: 'shop', n: '스토어', html: shopHTML, click: shopClick, live: true },
+  { id: 'goal', n: '목표', html: goalHTML, click: goalClick, live: true },
+  { id: 'member', n: '멤버십', html: memberHTML, live: true },
+  { id: 'help', n: '이용 규칙', html: helpHTML },
+];
 const xs = document.createElement('div'); xs.id = 'xsheet';
-xs.innerHTML = `<div class="wrap" role="dialog" aria-label="꾸미기와 목표"><div class="head"><div class="tabs" role="tablist">
-<button type="button" data-t="look">꾸미기</button><button type="button" data-t="goal">목표</button><button type="button" data-t="member">멤버십</button><button type="button" data-t="help">이용 규칙</button></div>
+xs.innerHTML = `<div class="wrap" role="dialog" aria-label="더보기"><div class="head"><div class="tabs" role="tablist"></div>
 <button class="x" type="button" id="xX" aria-label="닫기">×</button></div><div id="xBody"></div></div>`;
 document.body.append(xs);
-const xb = $('#xBody');
+const xb = $('#xBody'), xtabs = xs.querySelector('.tabs');
 let xtab = 'look';
+function renderTabs() { xtabs.innerHTML = TABS.map(t => `<button type="button" role="tab" data-t="${t.id}">${t.n}</button>`).join(''); }
+renderTabs();
 function openX(t) { if (locked && t !== 'member') return; xtab = t || xtab; xs.classList.add('open'); renderX(); }
 function closeX() { xs.classList.remove('open'); }
 function renderX() {
   if (!xs.classList.contains('open')) return;
   xs.classList.toggle('look', xtab === 'look');
-  for (const b of xs.querySelectorAll('.tabs button')) { b.classList.toggle('on', b.dataset.t === xtab); b.setAttribute('aria-selected', b.dataset.t === xtab); }
+  for (const b of xtabs.children) { b.classList.toggle('on', b.dataset.t === xtab); b.setAttribute('aria-selected', b.dataset.t === xtab); }
+  const t = TABS.find(x => x.id === xtab) || TABS[0];
   const st = xb.scrollTop;
-  xb.innerHTML = xtab === 'look' ? lookHTML() : xtab === 'goal' ? goalHTML() : xtab === 'member' ? memberHTML() : helpHTML();
+  try { xb.innerHTML = t.html(); } catch (err) { xb.innerHTML = `<p class="sub">화면을 그리는 중 문제가 생겼어요: ${esc(err.message)}</p>`; console.error(err); }
   xb.scrollTop = st;
+  if (t.after) t.after(xb);
+  const ab = xtabs.querySelector('.on'); if (ab) ab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 $('#xX').onclick = closeX;
 xs.addEventListener('click', e => { if (e.target === xs) closeX(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && xs.classList.contains('open')) closeX(); });
-xs.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; xtab = b.dataset.t; xb.scrollTop = 0; renderX(); };
+xtabs.onclick = e => { const b = e.target.closest('button'); if (!b) return; xtab = b.dataset.t; xb.scrollTop = 0; renderX(); };
 xb.addEventListener('click', e => {
   if (e.target.closest('[data-buy],[data-ok],[data-no],[data-memreset]')) return;
-  if ((xtab === 'look' && lookClick(e)) || (xtab === 'goal' && goalClick(e))) renderX();
+  const t = TABS.find(x => x.id === xtab);
+  if (t && t.click && t.click(e)) renderX();
 });
-xb.addEventListener('change', e => { if (e.target.id === 'gSel') { goal.daily = +e.target.value; LS.set('rr-goal-v1', goal); renderX(); } });
+xb.addEventListener('change', e => {
+  if (e.target.id === 'gSel') { goal.daily = +e.target.value; LS.set('rr-goal-v1', goal); renderX(); return; }
+  const t = TABS.find(x => x.id === xtab); if (t && t.change && t.change(e)) renderX();
+});
 moreBtn.onclick = () => openX('look');
-setInterval(() => { if (xs.classList.contains('open') && (xtab === 'goal' || xtab === 'member') && !document.hidden && !(document.activeElement && xb.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName))) renderX(); }, 5000);
+const busyInput = () => document.activeElement && xb.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+setInterval(() => { const t = TABS.find(x => x.id === xtab); if (xs.classList.contains('open') && t && t.live && !document.hidden && !busyInput()) renderX(); }, 5000);
+Object.assign(window.RRX, {
+  addTab(t, before) { const i = TABS.findIndex(x => x.id === before); TABS.splice(i < 0 ? TABS.length : i, 0, t); renderTabs(); renderX(); },
+  open: openX, render: renderX, close: closeX, chime,
+  esc, hm, mmss, LS,
+});
+Object.defineProperty(window.RRX, 'points', { get: points });
 })();
