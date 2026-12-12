@@ -13,9 +13,9 @@ export const RULES = {
   faceIntervalMs: 250,      // 얼굴 분석 주기 (초당 4회)
   phoneIntervalMs: 1000,    // 폰 감지 주기 (초당 1회)
   awayAfterMs: 6000,        // 얼굴이 이 시간 이상 안 보이면 자리 비움
-  closedRunMs: 4000,        // 눈 감김이 이 시간 이상 이어지면 졸음
-  perclosWindowMs: 30000,   // 졸음 판단용 관찰 구간
-  perclosLimit: 0.5,        // 관찰 구간 중 눈 감긴 비율이 이 값 이상이면 졸음
+  closedRunMs: 30000,       // 눈 감김이 이 시간 이상 이어지면 졸음 (30초)
+  perclosWindowMs: 120000,  // 졸음 판단용 관찰 구간 (2분)
+  perclosLimit: 0.5,        // 관찰 구간 중 눈 감긴 비율이 이 값 이상이면 졸음 (2분 중 1분)
   phoneHits: 2,             // 최근 3번 검사 중 몇 번 폰이 보여야 폰 사용으로 볼지
   phoneScore: 0.4,
   enterMs: 1500,            // 새 상태가 이 시간 유지되어야 전환 (깜빡임 방지)
@@ -116,14 +116,14 @@ export async function createEngine({ onStatus = () => {} } = {}) {
     const closed = s.face && s.eye > thr;
     if (closed) { if (!closedSince) closedSince = now; } else closedSince = 0;
     const faceS = samples.filter(x => x.face);
-    const perclos = faceS.length >= 40 ? faceS.filter(x => x.eye > thr).length / faceS.length : 0;
+    const perclos = faceS.length >= 160 ? faceS.filter(x => x.eye > thr).length / faceS.length : 0;
     const phoneNow = phoneHist.filter(Boolean).length >= RULES.phoneHits;
     const noFace = now - lastFaceT;
 
     let raw = 'study', reason = '';
     if (noFace > RULES.awayAfterMs) { raw = 'away'; reason = '얼굴이 보이지 않아요'; }
     else if (phoneNow) { raw = 'phone'; reason = '손에 든 휴대폰이 보여요'; }
-    else if ((closedSince && now - closedSince > RULES.closedRunMs) || perclos >= RULES.perclosLimit) { raw = 'drowsy'; reason = closedSince ? '눈을 감은 상태가 이어지고 있어요' : '최근 30초 동안 눈 감긴 시간이 길어요'; }
+    else if ((closedSince && now - closedSince > RULES.closedRunMs) || perclos >= RULES.perclosLimit) { raw = 'drowsy'; reason = closedSince ? '눈을 감은 상태가 이어지고 있어요' : '최근 2분 동안 눈 감긴 시간이 길어요'; }
 
     if (raw === state) cand = null;
     else {

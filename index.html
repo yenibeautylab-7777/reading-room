@@ -772,7 +772,7 @@ function camInfo(i) {
   camReason = i.reason || '';
   if (i.state !== me.studyState && ['study', 'drowsy', 'phone', 'away'].includes(i.state)) setStudyState(i.state);
   const yes = v => v ? '<b>예</b>' : '아니오';
-  camS.innerHTML = `얼굴 보임: ${yes(i.face)}<br>눈 감김 ${(i.eye || 0).toFixed(2)} / 기준 ${(i.thr || 0).toFixed(2)}<br>30초 눈 감김 비율 ${Math.round((i.perclos || 0) * 100)}%<br>손에 든 폰: ${yes(i.phone)}`;
+  camS.innerHTML = `얼굴 보임: ${yes(i.face)}<br>눈 감김 ${(i.eye || 0).toFixed(2)} / 기준 ${(i.thr || 0).toFixed(2)}<br>2분 눈 감김 비율 ${Math.round((i.perclos || 0) * 100)}%<br>손에 든 폰: ${yes(i.phone)}`;
 }
 function camStop(keepWanted) {
   camGen++;
