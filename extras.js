@@ -24,7 +24,7 @@ css.textContent = `
 #xsheet .wrap{position:absolute;inset:12px;max-width:820px;margin:0 auto;background:#211a13;border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column;overflow:hidden}
 #xsheet .head{display:flex;align-items:center;gap:8px;padding:10px 10px 0 14px;border-bottom:1px solid rgba(201,164,92,.22)}
 #xsheet .tabs{display:flex;gap:2px;overflow-x:auto;flex:1}
-#xsheet .tabs button{min-height:46px;padding:0 14px;background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);font-weight:500;font-size:15px;white-space:nowrap}
+#xsheet .tabs button{flex:0 0 auto;min-height:46px;padding:0 14px;background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);font-weight:500;font-size:15px;white-space:nowrap}
 #xsheet .tabs button.on{color:var(--ink);border-bottom-color:var(--brass);font-weight:700}
 #xsheet .x{position:static}
 #xsheet.look .wrap{right:auto;left:12px;width:min(400px,calc(100vw - 24px));margin:0}
@@ -144,7 +144,7 @@ const confirmHTML = ctx => `<div class="confirm" id="cf-${ctx}"><p style="margin
 function renderPay() {
   pay.innerHTML = `<div class="box">
   <h2 id="payT">무료 이용 1시간을 모두 썼어요</h2>
-  <p>열람실을 계속 이용하려면 멤버십이 필요해요. 지금까지 쌓은 공부 기록은 그대로 남아 있어요.</p>
+  <p>도서관을 계속 이용하려면 멤버십이 필요해요. 지금까지 쌓은 공부 기록은 그대로 남아 있어요.</p>
   ${plansHTML('pay')}
   ${confirmHTML('pay')}
   <p class="fine">표시된 가격은 부가세 포함 최종 금액이에요. 결제 후 7일 이내이고 이용하지 않았다면 전액 환불돼요. 자동 갱신 전에 미리 알려 드려요.<br>(데모 안내: 실제 서비스에서는 이 문구를 이용약관·환불 규정과 함께 확정해야 합니다.)</p>
@@ -326,86 +326,48 @@ document.addEventListener('pointerdown', e => { if (snd.classList.contains('open
 // 브라우저 정책상 소리는 사용자가 한 번 누른 뒤에만 켤 수 있음 → 저장된 배경음은 첫 클릭에 재개
 if (sndSet.kind !== 'off') { const once = () => { removeEventListener('pointerdown', once, true); playSound(); }; addEventListener('pointerdown', once, true); }
 
-/* ================= 꾸미기 ================= */
-const T = window.THREE;
-const PAL = {
-  skin: ['#fbe0c8', '#f6d3b5', '#eec29e', '#e2ad86', '#c98e66', '#8d5a3b'],
-  hair: ['#1b1b1f', '#2a1d16', '#4a2f2a', '#6b4428', '#8a6038', '#d9b37a', '#b8b8c0', '#7a2f3a', '#3a4a7a'],
-  shirt: ['#2f4a6b', '#7b98b8', '#3f6b4c', '#6f7d4a', '#8c3b35', '#b5524a', '#c78b3c', '#e7dcc6', '#5b4a7a', '#2e2e34', '#d98aa0', '#f2f0ea'],
-  pants: ['#1f2633', '#2b2f3a', '#4b5563', '#3a3128', '#5b4636', '#7b8aa0', '#c9bfa8'],
-  shoe: ['#2e211a', '#151515', '#f0ece4', '#7a2a22', '#2f4a6b'],
-};
-const PART_N = { skin: '피부', hair: '머리 색', shirt: '상의', pants: '하의', shoe: '신발' };
-const STYLES = { base: '짧은 머리', pony: '포니테일', bun: '똥머리', long: '긴 머리' };
-const ACCS = { glasses: '안경', phones: '헤드폰', cap: '비니' };
+/* ================= 꾸미기 (동물 주민) ================= */
+const SPN = RR.SPECIES;
+const FREE_SP = ['bear', 'cat', 'rabbit', 'dog'];
+const ACCS = { glasses: '안경', phones: '헤드폰', cap: '털모자' };
 // 스토어: 공부 1분 = 1포인트. 돈이 오가지 않는 보상 아이템.
 const SHOP = [
-  { id: 'c-mint', kind: 'color', part: 'hair', c: '#7fc8b8', n: '민트 머리', p: 60 },
-  { id: 'c-pink', kind: 'color', part: 'hair', c: '#e9a0b8', n: '벚꽃 머리', p: 60 },
-  { id: 'c-wine', kind: 'color', part: 'shirt', c: '#6e1f2b', n: '와인 가디건', p: 90 },
-  { id: 'c-gold', kind: 'color', part: 'shirt', c: '#d4b06a', n: '금빛 니트', p: 120 },
-  { id: 'c-red', kind: 'color', part: 'shoe', c: '#c0392b', n: '빨간 운동화', p: 60 },
-  { id: 's-twin', kind: 'style', s: 'twin', n: '양갈래 머리', p: 180 },
+  { id: 'sp-fox', kind: 'species', s: 'fox', n: '여우 주민', p: 300 },
+  { id: 'sp-penguin', kind: 'species', s: 'penguin', n: '펭귄 주민', p: 300 },
+  { id: 'c-mint', kind: 'color', part: 'fur', c: '#9fd8c8', n: '민트 털', p: 60 },
+  { id: 'c-pink', kind: 'color', part: 'fur', c: '#f2b8c6', n: '벚꽃 털', p: 60 },
+  { id: 'c-wine', kind: 'color', part: 'shirt', c: '#8a3a4a', n: '와인 니트', p: 90 },
+  { id: 'c-gold', kind: 'color', part: 'shirt', c: '#e8b84a', n: '금빛 니트', p: 120 },
+  { id: 'a-ribbon', kind: 'acc', a: 'ribbon', n: '리본', p: 100 },
   { id: 'a-scarf', kind: 'acc', a: 'scarf', n: '목도리', p: 120 },
   { id: 'a-beret', kind: 'acc', a: 'beret', n: '베레모', p: 150 },
-  { id: 'a-ears', kind: 'acc', a: 'ears', n: '고양이 귀', p: 240 },
   { id: 'a-crown', kind: 'acc', a: 'crown', n: '작은 왕관', p: 600 },
 ];
-for (const it of SHOP) { if (it.kind === 'color') PAL[it.part].push(it.c); if (it.kind === 'style') STYLES[it.s] = it.n; if (it.kind === 'acc') ACCS[it.a] = it.n; }
+const FUR_ALL = [...new Set(Object.values(SPN).flatMap(s => s.fur))];
+const PAL = { fur: FUR_ALL.concat(['#9fd8c8', '#f2b8c6']), shirt: RR.SHIRT.concat(['#8a3a4a', '#e8b84a']), pants: RR.PANTS.slice() };
+const PART_N = { fur: '털 색', shirt: '옷', pants: '바지' };
+for (const it of SHOP) if (it.kind === 'acc') ACCS[it.a] = it.n;
 const shopOf = (kind, key) => SHOP.find(it => it.kind === kind && (it.c === key || it.s === key || it.a === key));
 let pts = LS.get('rr-points-v1', null);
 if (!pts) { let sec = 0; if (window.RRS) for (let k = 0; k < 95; k++) sec += window.RRS.dayTotal(k); pts = { sec, spent: 0, owned: [] }; LS.set('rr-points-v1', pts); }
+{ // 없어진 아이템(사람 캐릭터용 머리 모양 등)은 포인트를 돌려줌
+  const gone = { 'c-red': 60, 's-twin': 180, 'a-ears': 240 };
+  let back = 0; pts.owned = pts.owned.filter(id => { if (gone[id]) { back += gone[id]; return false; } return true; });
+  if (back) { pts.spent = Math.max(0, pts.spent - back); LS.set('rr-points-v1', pts); setTimeout(() => RR.toast(`캐릭터가 동물 주민으로 바뀌어 쓸 수 없게 된 아이템의 ${back}포인트를 돌려드렸어요.`), 1500); }
+}
 const points = () => Math.floor(pts.sec / 60) - pts.spent;
 const owns = it => !it || pts.owned.includes(it.id);
 const savePts = () => LS.set('rr-points-v1', pts);
-const cur = c => { const m = me.parts[c][0]; return m ? '#' + m.material.color.getHexString() : PAL[c][0]; };
-let look = LS.get('rr-look-v1', null) || { skin: cur('skin'), hair: cur('hair'), shirt: cur('shirt'), pants: cur('pants'), shoe: cur('shoe'), style: me.parts.hair.length > 1 ? 'pony' : 'base', acc: {} };
-const myMat = {};
-const mat = (c, side) => { const k = c + (side ? 'd' : ''); return myMat[k] || (myMat[k] = new T.MeshLambertMaterial({ color: c, side: side ? T.DoubleSide : T.FrontSide })); };
-let extra = new T.Group(); me.neck.add(extra);
-const AG = {
-  pony: new T.SphereGeometry(.13, 12, 10),
-  bun: new T.SphereGeometry(.12, 14, 10),
-  long: new T.SphereGeometry(.335, 20, 12, Math.PI, Math.PI, Math.PI * .3, Math.PI * .5),
-  ring: new T.TorusGeometry(.068, .013, 6, 18),
-  bridge: new T.BoxGeometry(.07, .014, .014),
-  band: new T.TorusGeometry(.335, .024, 6, 22, Math.PI),
-  cup: new T.CylinderGeometry(.085, .085, .06, 16),
-  cap: new T.SphereGeometry(.34, 20, 10, 0, Math.PI * 2, 0, Math.PI * .45),
-  capRim: new T.TorusGeometry(.3, .04, 6, 24),
-  capPom: new T.SphereGeometry(.07, 10, 8),
-  beret: new T.SphereGeometry(.3, 20, 10),
-  scarf: new T.TorusGeometry(.17, .055, 8, 22),
-  ear: new T.ConeGeometry(.09, .17, 4),
-  crown: new T.CylinderGeometry(.14, .13, .08, 10, 1, true),
-  spike: new T.ConeGeometry(.03, .08, 4),
-};
-function applyLook() {
-  for (const k of Object.keys(PART_N)) for (const m of me.parts[k]) m.material = mat(look[k]);
-  for (const m of me.parts.hair) if (m !== me.hairMesh) m.visible = false;   // 원래 포니테일 숨김
-  me.neck.remove(extra); extra = new T.Group(); me.neck.add(extra);
-  const add = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.scale.set(sx, sy, sz); extra.add(o); return o; };
-  const hm_ = mat(look.hair);
-  if (look.style === 'pony') add(AG.pony, hm_, 0, .3, -.33);
-  if (look.style === 'bun') add(AG.bun, hm_, 0, .55, -.14);
-  if (look.style === 'long') add(AG.long, mat(look.hair, true), 0, .16, 0, 0, 0, 0, 1, 1.45, 1);
-  const dark = mat('#20180f');
-  if (look.acc.glasses) { add(AG.ring, dark, -.1, .27, .29); add(AG.ring, dark, .1, .27, .29); add(AG.bridge, dark, 0, .28, .3); }
-  if (look.acc.cap) { const cm = mat('#8c3b35'); add(AG.cap, cm, 0, .3, 0); add(AG.capRim, cm, 0, .32, 0, Math.PI / 2, 0, 0, 1.08, 1.08, 1); add(AG.capPom, mat('#e7dcc6'), 0, .64, 0); }
-  if (look.acc.phones) { const pm = mat('#2e2e34'); add(AG.band, pm, 0, .27, 0); add(AG.cup, pm, -.32, .25, 0, 0, 0, Math.PI / 2); add(AG.cup, pm, .32, .25, 0, 0, 0, Math.PI / 2); }
-  if (look.style === 'twin') { add(AG.pony, hm_, -.3, .2, -.1, 0, 0, 0, .7, 1, .7); add(AG.pony, hm_, .3, .2, -.1, 0, 0, 0, .7, 1, .7); }
-  if (look.acc.scarf) add(AG.scarf, mat('#b5524a'), 0, -.01, 0, Math.PI / 2);
-  if (look.acc.beret) { const bm = mat('#5a1f28'); add(AG.beret, bm, .04, .55, -.02, 0, 0, -.2, 1.05, .32, 1.05); add(AG.spike, bm, .02, .66, 0, 0, 0, 0, .6, .5, .6); }
-  if (look.acc.ears) { const em = mat(look.hair); add(AG.ear, em, -.18, .55, 0, 0, 0, .38); add(AG.ear, em, .18, .55, 0, 0, 0, -.38); }
-  if (look.acc.crown) { const gm = mat('#d4b06a', true); const y = look.acc.cap || look.acc.beret ? .72 : .6; add(AG.crown, gm, 0, y, 0); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; add(AG.spike, gm, Math.sin(a) * .135, y + .07, Math.cos(a) * .135); } }
-  me.hairMesh.visible = !look.acc.cap;
-}
+let look = LS.get('rr-look-v2', null) || JSON.parse(JSON.stringify(me.look));
+look.acc = look.acc || {};
+const applyLook = () => RR.dress(me, look);
 applyLook();
 function lookHTML() {
-  let h = `<h2>꾸미기</h2><p class="sub">고르는 즉시 열람실의 내 캐릭터에 반영돼요. 다른 사람에게 보이는 모습도 같아요(서버가 붙으면).</p>`;
+  let h = `<h2>꾸미기</h2><p class="sub">고르는 즉시 도서관 안의 내 캐릭터에 반영돼요.</p>
+<h3>동물</h3><div class="opt" data-sp>${Object.entries(SPN).map(([k, v]) => { const lk = !FREE_SP.includes(k) && !owns(shopOf('species', k)); return `<button type="button" data-s="${k}" class="${look.species === k ? 'on' : ''}">${lk ? '🔒 ' : ''}${v.n}</button>`; }).join('')}</div>`;
   for (const k of Object.keys(PART_N)) {
-    h += `<h3>${PART_N[k]}</h3><div class="sw" data-part="${k}">${PAL[k].map(c => { const it = shopOf('color', c), lk = !owns(it); return `<button type="button" data-c="${c}" style="background:${c}${lk ? ';opacity:.35' : ''}" class="${look[k] === c ? 'on' : ''}" aria-label="${it ? it.n : PART_N[k] + ' ' + c}${lk ? ' (스토어에서 열기)' : ''}" title="${lk ? `${it.n} · ${it.p}포인트` : ''}">${lk ? '🔒' : ''}</button>`; }).join('')}</div>`;
-    if (k === 'hair') h += `<h3>머리 모양</h3><div class="opt" data-style>${Object.entries(STYLES).map(([s, n]) => { const lk = !owns(shopOf('style', s)); return `<button type="button" data-s="${s}" class="${look.style === s ? 'on' : ''}">${lk ? '🔒 ' : ''}${n}</button>`; }).join('')}</div>`;
+    const list = k === 'fur' ? [...new Set(SPN[look.species].fur.concat(PAL.fur))] : PAL[k];
+    h += `<h3>${PART_N[k]}</h3><div class="sw" data-part="${k}">${list.map(c => { const it = shopOf('color', c), lk = !owns(it); return `<button type="button" data-c="${c}" style="background:${c}${lk ? ';opacity:.35' : ''}" class="${look[k] === c ? 'on' : ''}" aria-label="${it ? it.n : PART_N[k] + ' ' + c}${lk ? ' (스토어에서 열기)' : ''}" title="${lk ? `${it.n} · ${it.p}포인트` : ''}">${lk ? '🔒' : ''}</button>`; }).join('')}</div>`;
   }
   h += `<h3>소품</h3><div class="opt" data-acc>${Object.entries(ACCS).map(([a, n]) => { const lk = !owns(shopOf('acc', a)); return `<button type="button" data-a="${a}" class="${look.acc[a] ? 'on' : ''}" aria-pressed="${!!look.acc[a]}">${lk ? '🔒 ' : ''}${n}</button>`; }).join('')}</div>
 <p class="sub" style="margin-top:14px">🔒 표시는 스토어에서 공부 포인트로 열 수 있어요. 지금 ${points()}포인트.</p>`;
@@ -413,27 +375,27 @@ function lookHTML() {
 }
 function lookClick(e) {
   const b = e.target.closest('button'); if (!b) return false;
-  const part = b.closest('[data-part]');
-  const it = part && b.dataset.c ? shopOf('color', b.dataset.c) : b.closest('[data-style]') ? shopOf('style', b.dataset.s) : b.closest('[data-acc]') ? shopOf('acc', b.dataset.a) : null;
+  const part = b.closest('[data-part]'), spb = b.closest('[data-sp]'), accb = b.closest('[data-acc]');
+  const it = part && b.dataset.c ? shopOf('color', b.dataset.c) : spb ? shopOf('species', b.dataset.s) : accb ? shopOf('acc', b.dataset.a) : null;
   if (it && !owns(it)) { xtab = 'shop'; xb.scrollTop = 0; RR.toast(`${it.n}은(는) 스토어에서 ${it.p}포인트로 열 수 있어요.`); return true; }
   if (part && b.dataset.c) look[part.dataset.part] = b.dataset.c;
-  else if (b.closest('[data-style]') && b.dataset.s) look.style = b.dataset.s;
-  else if (b.closest('[data-acc]') && b.dataset.a) { look.acc[b.dataset.a] = !look.acc[b.dataset.a]; if (b.dataset.a === 'cap' && look.acc.cap && look.style === 'bun') look.style = 'base'; }
+  else if (spb && b.dataset.s) { look.species = b.dataset.s; if (!PAL.fur.includes(look.fur)) look.fur = SPN[look.species].fur[0]; }
+  else if (accb && b.dataset.a) { const a = b.dataset.a; look.acc[a] = !look.acc[a]; if (look.acc[a] && a === 'cap') look.acc.beret = false; if (look.acc[a] && a === 'beret') look.acc.cap = false; }
   else return false;
-  LS.set('rr-look-v1', look); applyLook(); return true;
+  LS.set('rr-look-v2', look); applyLook(); return true;
 }
 
 /* ================= 스토어 ================= */
 function shopHTML() {
   const P = points();
-  let h = `<h2>스토어</h2><p class="sub">공부 1분마다 1포인트가 쌓여요. 포인트로 캐릭터 아이템을 열 수 있어요. 돈으로 사는 상품은 없어요.</p>
+  let h = `<h2>스토어</h2><p class="sub">공부 1분마다 1포인트가 쌓여요. 포인트로 새 동물 주민과 꾸미기 아이템을 열 수 있어요. 돈으로 사는 상품은 없어요.</p>
 <div class="xcard" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><div style="font-size:13px;color:var(--mute)">내 포인트</div><div style="font-size:26px;font-weight:800;color:var(--brass)">${P.toLocaleString('ko-KR')}</div></div>
 <div style="font-size:13px;color:var(--mute);text-align:right">모은 포인트 ${Math.floor(pts.sec / 60).toLocaleString('ko-KR')} · 쓴 포인트 ${pts.spent.toLocaleString('ko-KR')}<br>휴식·졸음·폰 사용·자리 비움 시간에는 쌓이지 않아요.</div></div>
 <div class="badges">`;
   for (const it of SHOP) {
     const own = owns(it), sw = it.kind === 'color' ? `<span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${it.c};vertical-align:-2px;margin-right:6px"></span>` : '';
     h += `<div class="bd ${own ? 'got' : ''}"><b>${sw}${esc(it.n)}</b>${own ? '보유 중 · 꾸미기에서 착용' : `${it.p}포인트 (공부 ${hm(it.p * 60)})`}
-<div style="margin-top:8px">${own ? `<button class="btn" type="button" data-wear="${it.id}" style="min-height:36px;width:100%">착용하기</button>` : `<button class="btn" type="button" data-shop="${it.id}" style="min-height:36px;width:100%" ${P >= it.p ? '' : 'disabled'}>${P >= it.p ? '포인트로 열기' : `${it.p - P}포인트 부족`}</button>`}</div></div>`;
+<div style="margin-top:8px">${own ? `<button class="btn" type="button" data-wear="${it.id}" style="min-height:36px;width:100%">${it.kind === 'species' ? '이 동물로 바꾸기' : '착용하기'}</button>` : `<button class="btn" type="button" data-shop="${it.id}" style="min-height:36px;width:100%" ${P >= it.p ? '' : 'disabled'}>${P >= it.p ? '포인트로 열기' : `${it.p - P}포인트 부족`}</button>`}</div></div>`;
   }
   return h + `</div>`;
 }
@@ -445,8 +407,10 @@ function shopClick(e) {
   }
   if (b.dataset.wear) {
     const it = SHOP.find(x => x.id === b.dataset.wear); if (!it) return true;
-    if (it.kind === 'color') look[it.part] = it.c; if (it.kind === 'style') look.style = it.s; if (it.kind === 'acc') look.acc[it.a] = true;
-    LS.set('rr-look-v1', look); applyLook(); xtab = 'look'; xb.scrollTop = 0; return true;
+    if (it.kind === 'color') look[it.part] = it.c;
+    if (it.kind === 'species') { look.species = it.s; look.fur = SPN[it.s].fur[0]; }
+    if (it.kind === 'acc') { look.acc[it.a] = true; if (it.a === 'beret') look.acc.cap = false; }
+    LS.set('rr-look-v2', look); applyLook(); xtab = 'look'; xb.scrollTop = 0; return true;
   }
   return false;
 }

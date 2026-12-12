@@ -145,7 +145,7 @@ css.textContent = `
 #sheet .wrap{position:absolute;inset:12px;max-width:820px;margin:0 auto;background:#211a13;border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column;overflow:hidden}
 #sheet .head{display:flex;align-items:center;gap:8px;padding:10px 10px 0 14px;border-bottom:1px solid rgba(201,164,92,.22)}
 #sheet .tabs{display:flex;gap:2px;overflow-x:auto;flex:1}
-#sheet .tabs button{min-height:46px;padding:0 14px;background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);font-weight:500;font-size:15px;white-space:nowrap}
+#sheet .tabs button{flex:0 0 auto;min-height:46px;padding:0 14px;background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);font-weight:500;font-size:15px;white-space:nowrap}
 #sheet .tabs button.on{color:var(--ink);border-bottom-color:var(--brass);font-weight:700}
 #sheet .x{position:static}
 #shBody{overflow:auto;padding:16px 16px 40px;flex:1;-webkit-overflow-scrolling:touch}

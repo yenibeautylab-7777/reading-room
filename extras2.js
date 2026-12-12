@@ -261,7 +261,7 @@ async function makeVideo() {
     c.fillStyle = 'rgba(20,14,9,.72)'; c.fillRect(0, 420, 640, 60);
     c.fillStyle = '#d4b06a'; c.font = '700 26px "Noto Sans KR", sans-serif'; c.fillText(new Date(f.t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }), 18, 460);
     c.fillStyle = '#f3e9d4'; c.font = '500 20px "Noto Sans KR", sans-serif'; c.fillText(`${stName[f.st] || ''} · 연속 ${hms(f.streak)}`, 170, 459);
-    c.fillStyle = 'rgba(243,233,212,.7)'; c.font = '400 15px "Noto Sans KR", sans-serif'; c.textAlign = 'right'; c.fillText('대열람실 타임랩스', 622, 458); c.textAlign = 'left';
+    c.fillStyle = 'rgba(243,233,212,.7)'; c.font = '400 15px "Noto Sans KR", sans-serif'; c.textAlign = 'right'; c.fillText('몽글 도서관 타임랩스', 622, 458); c.textAlign = 'left';
     const el = $('#tlCnt'); if (el && i % 15 === 0) el.textContent = `영상 만드는 중… ${Math.round(i / list.length * 100)}%`;
     await new Promise(r => setTimeout(r, Math.max(0, 1000 / 30 - (performance.now() - t0))));
   }
